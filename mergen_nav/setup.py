@@ -22,5 +22,5 @@ setup(
     description='Mergen Pars AGV ödevi: TurtleBot3 ile SLAM Toolbox ve Nav2',
     license='MIT',
     tests_require=['pytest'],
-    entry_points={'console_scripts': []},
+    entry_points={'console_scripts': ['waypoint_gezgini = mergen_nav.waypoint_gezgini:main']},
 )

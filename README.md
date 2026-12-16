@@ -162,7 +162,7 @@ Robotu yavaş sürüp altıgen duvarların iç kenarlarını ve 9 sütunun çevr
 | Alan | Değer | Anlamı |
 | --- | --- | --- |
 | `resolution` | 0.05 | Bir pikselin metre karşılığı |
-| `origin` | [-2.95, -2.58, 0] | Resmin sol alt köşesinin dünya koordinatı (x, y, açı) |
+| `origin` | [-2.96, -2.58, 0] | Resmin sol alt köşesinin dünya koordinatı (x, y, açı) |
 | `occupied_thresh` | 0.65 | Bu olasılığın üstü "dolu" |
 | `free_thresh` | 0.25 | Bu olasılığın altı "boş"; arası "bilinmiyor" (gri) |
 | `mode` | trinary | Her hücre dolu / boş / bilinmiyor |

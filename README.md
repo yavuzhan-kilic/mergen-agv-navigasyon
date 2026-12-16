@@ -3,7 +3,7 @@
 **TEKNOFEST Sanayide Robotik Uygulamalar · Otonom Forklift (AGV) · Yazılım ekibi başvuru ödevi**
 
 Hazırlayan: Yavuzhan Kılıç
-Video (2–3 dk, haritalama + hedefe gidiş): (https://drive.google.com/drive/folders/19EKJLFyzVV6PusUuNKQwsmllWoRP9kwm?usp=sharing)
+Video (2–3 dk, haritalama + hedefe gidiş + bonus): [Google Drive klasörü](https://drive.google.com/drive/folders/19EKJLFyzVV6PusUuNKQwsmllWoRP9kwm?usp=sharing)
 
 ---
 
@@ -11,7 +11,7 @@ Video (2–3 dk, haritalama + hedefe gidiş): (https://drive.google.com/drive/fo
 
 TurtleBot3 (burger) simülasyonunda, Gazebo'daki `turtlebot3_world` dünyasının haritasını **SLAM Toolbox** ile çıkardım ve kaydettim (`.pgm` + `.yaml`). Ardından bu haritayı **Nav2** ile yükleyip RViz'den verdiğim hedeflere robotun engellere çarpmadan gittiğini gösterdim.
 
-Tüm launch dosyaları, parametre dosyaları, RViz ayarı ve harita tek bir ROS 2 paketinde (`mergen_nav`) toplandı. Haritalama ve navigasyon tek komutla başlıyor.
+Tüm launch dosyaları, parametre dosyaları, RViz ayarı ve harita tek bir ROS 2 paketinde (`mergen_nav`) toplandı. Haritalama ve navigasyon tek komutla başlıyor. Bonus olarak robotu sırayla 3 noktaya gönderen bir Python düğümü (`waypoint_gezgini`) yazdım.
 
 | Görev | Durum |
 | --- | --- |
@@ -19,7 +19,7 @@ Tüm launch dosyaları, parametre dosyaları, RViz ayarı ve harita tek bir ROS 
 | TurtleBot3 + Gazebo `turtlebot3_world` | Tamam |
 | SLAM Toolbox ile harita çıkarma ve kaydetme | Tamam |
 | Nav2 ile hedefe engellere çarpmadan gitme | Tamam |
-| Bonus: 3 noktaya sırayla giden Python düğümü | <!-- Yapıldıysa "Tamam", yapılmadıysa "Yapılmadı" --> |
+| Bonus: 3 noktaya sırayla giden Python düğümü | Tamam (`ros2 run mergen_nav waypoint_gezgini`, bkz. §8) |
 
 ---
 
@@ -34,7 +34,7 @@ Tüm launch dosyaları, parametre dosyaları, RViz ayarı ve harita tek bir ROS 
 | Robot      | TurtleBot3 **burger**                                                                                      |
 | SLAM       | `slam_toolbox` – `online_async` modu                                                                       |
 | Navigasyon | Nav2 (`turtlebot3_navigation2` üzerinden)                                                                  |
-| Donanım    | Intel Core i7-13650HX, 16 GB DDR5 4800 MHz RAM, NVIDIA RTX 4060 Laptop GPU — Gazebo RTF ≈ 1.00, ~60 FPS \| |
+| Donanım    | Intel Core i7-13650HX, 16 GB DDR5 4800 MHz RAM, NVIDIA RTX 4060 Laptop GPU — Gazebo RTF ≈ 1.00, ~60 FPS |
 
 ---
 
@@ -43,7 +43,7 @@ Tüm launch dosyaları, parametre dosyaları, RViz ayarı ve harita tek bir ROS 
 ```text
 mergen-agv-navigasyon/
 ├── README.md
-├── docs/                          # ekran görüntüleri
+├── docs/                          # harita.png, slam.png, navigasyon.png
 └── mergen_nav/                    # ROS 2 paketi (ament_python)
     ├── package.xml
     ├── setup.py
@@ -54,9 +54,11 @@ mergen-agv-navigasyon/
     │   ├── slam_params.yaml       # SLAM Toolbox parametreleri
     │   ├── nav2_params.yaml       # Nav2 parametreleri (TurtleBot3 Humble burger tabanlı)
     │   └── slam.rviz              # haritalama için RViz ayarı
-    └── maps/
-        ├── turtlebot3_world.pgm
-        └── turtlebot3_world.yaml
+    ├── maps/
+    │   ├── turtlebot3_world.pgm
+    │   └── turtlebot3_world.yaml
+    └── mergen_nav/
+        └── waypoint_gezgini.py    # bonus: 3 noktaya sırayla giden düğüm
 ```
 
 ---
@@ -67,7 +69,8 @@ mergen-agv-navigasyon/
 
 ```bash
 sudo apt install ros-humble-gazebo-ros-pkgs 'ros-humble-turtlebot3*' \
-  ros-humble-navigation2 ros-humble-nav2-bringup ros-humble-slam-toolbox
+  ros-humble-navigation2 ros-humble-nav2-bringup ros-humble-slam-toolbox \
+  ros-humble-nav2-simple-commander
 
 echo '[ -f /usr/share/gazebo/setup.sh ] && source /usr/share/gazebo/setup.sh' >> ~/.bashrc
 echo 'export TURTLEBOT3_MODEL=burger' >> ~/.bashrc
@@ -106,7 +109,16 @@ ros2 launch mergen_nav navigation.launch.py
 
 RViz'de önce **2D Pose Estimate** ile robotun konumunu ve yönünü ver (lazer noktaları duvarlara oturmalı), sonra **Nav2 Goal** ile hedef seç.
 
-### 4.5 Sorun olursa
+### 4.5 Bonus: 3 noktalı tur
+
+```bash
+# Terminal 1
+ros2 launch mergen_nav navigation.launch.py
+# Terminal 2 — 2D Pose Estimate gerekmez, düğüm başlangıç konumunu kendisi veriyor
+ros2 run mergen_nav waypoint_gezgini
+```
+
+### 4.6 Sorun olursa
 
 ```bash
 killall -9 gzserver gzclient   # arkada eski Gazebo kaldıysa
@@ -141,7 +153,7 @@ SLAM Toolbox'ı `online_async` modunda `use_sim_time:=True` ile çalıştırdım
 
 Robotu yavaş sürüp altıgen duvarların iç kenarlarını ve 9 sütunun çevresini dolaştım, sonunda başladığım yere dönerek döngü kapanmasını (loop closure) sağladım. Haritayı `map_saver_cli` ile kaydettim.
 
-![Harita](/harita.png)
+![SLAM Toolbox ile çıkarılan harita](docs/harita.png)
 
 Çıkan harita 112 × 103 piksel, çözünürlük 0.05 m/piksel, yani yaklaşık 5.6 m × 5.2 m. Duvarlar kesintisiz ve 9 sütunun hepsi ayrı ayrı görünüyor.
 
@@ -155,13 +167,13 @@ Robotu yavaş sürüp altıgen duvarların iç kenarlarını ve 9 sütunun çevr
 | `free_thresh` | 0.25 | Bu olasılığın altı "boş"; arası "bilinmiyor" (gri) |
 | `mode` | trinary | Her hücre dolu / boş / bilinmiyor |
 
-<!-- RViz'de haritalama sırasında alınan ekran görüntüsü: ![Haritalama](docs/slam.png) -->
+![RViz'de haritalama](docs/slam.png)
 
 ### 5.4 Navigasyon (Nav2)
 
 SLAM'i kapatıp Nav2'yi kaydettiğim haritayla başlattım. Önce 2D Pose Estimate ile AMCL'ye robotun başlangıç konumunu verdim, sonra Nav2 Goal ile sütunların arkasındaki noktalara hedef verdim. Navigation 2 panelinde `Navigation: active`, `Localization: active`, `Feedback: reached` görüldü; robot global costmap üzerinde planlanan yolu izleyip sütunlara çarpmadan hedefe ulaştı.
 
-<!-- ![Navigasyon](docs/navigasyon.png) -->
+![Nav2 ile hedefe gidiş](docs/navigasyon.png)
 
 ### 5.5 Paketleme
 
@@ -170,7 +182,7 @@ Son olarak her şeyi `mergen_nav` paketinde topladım:
 - `setup.py` içindeki `data_files`, `launch/`, `config/` ve `maps/` klasörlerini paketin `share` dizinine kopyalıyor; launch dosyaları yolları `get_package_share_directory('mergen_nav')` ile buluyor.
 - `slam.launch.py`, `turtlebot3_gazebo` ve `slam_toolbox` launch dosyalarını kendi parametre dosyamla çağırıyor, RViz'i `slam.rviz` ile açıyor.
 - `navigation.launch.py`, `turtlebot3_gazebo` ve `turtlebot3_navigation2` launch dosyalarını kendi haritam ve `nav2_params.yaml` ile çağırıyor.
-- `package.xml`'e çalışma zamanı bağımlılıklarını (`turtlebot3_gazebo`, `slam_toolbox`, `turtlebot3_navigation2`, `rviz2`) ve MIT lisansını ekledim.
+- `package.xml`'e çalışma zamanı bağımlılıklarını (`turtlebot3_gazebo`, `slam_toolbox`, `turtlebot3_navigation2`, `rviz2`, `nav2_simple_commander`) ve MIT lisansını ekledim.
 
 ---
 
@@ -182,9 +194,10 @@ Son olarak her şeyi `mergen_nav` paketinde topladım:
 | TurtleBot3 paketlerini apt'ten kurmak | Kaynak koddan `colcon build` | Paketleri değiştirmem gerekmiyordu; apt derleme hatası riskini ve süreyi ortadan kaldırdı. |
 | Burger modeli | Waffle / Waffle Pi | Daha küçük ve kamerasız, simülasyona daha az yük bindiriyor. 360° LiDAR'ı haritalama için yeterli. |
 | SLAM Toolbox `online_async` | `online_sync` | Async mod işlemci yetişemezse eski taramaları atlıyor; harita canlı oluşurken simülasyon yavaşlamıyor. |
-| `max_laser_range: 3.5` | Varsayılan değer (sensör menzilinden büyük) | Burger LiDAR'ının menzili yaklaşık 3.5 m; SLAM'in sensörün ölçemeyeceği mesafeleri beklememesi için. <!-- Karşılaştırma sonucunu yaz: harita daha mı temiz çıktı, yoksa varsayılana mı döndün? --> |
+| `max_laser_range: 3.5` | Varsayılan değer (sensör menzilinden büyük) | Burger LiDAR'ının menzili yaklaşık 3.5 m olduğu için değeri 3.5'e çektim; SLAM sensörün ölçemeyeceği mesafeleri beklemiyor. Haritalamanın başında harita seyrek göründü, robot tam bir tur atınca boşluklar doldu ve temiz bir harita çıktı. Repodaki harita bu ayarla çıkarıldı ve navigasyonda sorunsuz kullanıldı. |
 | `nav2_params.yaml` için `param/humble/burger.yaml` | `param/burger.yaml` | `turtlebot3_navigation2` paketinde iki dosya var. Kökteki dosya daha yeni ROS sürümleri için yazılmış; Humble'da launch dosyası da `humble/` altındakini kullanıyor. |
 | `ROS_LOCALHOST_ONLY=1` | Varsayılan (ağdaki tüm makineler) | Simülasyon ağa ihtiyaç duymuyor; aynı ağdaki başka ROS süreçlerinin karışma ihtimalini kapatıyor (bkz. Hata 4). |
+| Bonus'ta `goToPose` döngüsü | `followWaypoints` | `followWaypoints` tüm noktaları tek çağrıda yapar. Döngüyle her hedefin sonucunu ayrı kontrol edip başarısız olanı loglayarak sonrakine geçebiliyorum. |
 | SLAM ve Nav2'yi ayrı launch dosyalarında çalıştırmak | Tek launch | Önce harita çıkarılıp kaydediliyor, navigasyonda AMCL bu sabit haritaya göre konum buluyor. İki mod ayrı olunca hangisinin çalıştığı net. |
 
 ---
@@ -231,14 +244,35 @@ Son olarak her şeyi `mergen_nav` paketinde topladım:
 
 ---
 
-## 8. Bonus
+## 8. Bonus – `waypoint_gezgini`
 
-<!--
-Yaptıysan: düğümün adı, nasıl çalıştırıldığı (ros2 run mergen_nav ...), 3 noktanın koordinatları,
-goToPose döngüsü mü followWaypoints mi kullandığın ve neden.
-Yapmadıysan: "Süre içinde bonus maddeyi yapmadım; yaklaşımım şu olurdu: nav2_simple_commander BasicNavigator ile
-setInitialPose → waitUntilNav2Active → her nokta için goToPose + isTaskComplete döngüsü."
--->
+`mergen_nav/mergen_nav/waypoint_gezgini.py`, Nav2'nin Python API'si `nav2_simple_commander` ile robotu sırayla 3 noktaya gönderiyor.
+
+```bash
+ros2 launch mergen_nav navigation.launch.py   # Terminal 1
+ros2 run mergen_nav waypoint_gezgini          # Terminal 2
+```
+
+**Akış:**
+
+1. `BasicNavigator()` düğümü oluşturuluyor.
+2. `setInitialPose()` ile AMCL'ye başlangıç konumu veriliyor: robot `turtlebot3_world`'de (-2.0, -0.5) noktasında, +x yönüne bakarak başlıyor. Bu, RViz'deki 2D Pose Estimate'in koddaki karşılığı.
+3. `waitUntilNav2Active()` ile Nav2 düğümlerinin (AMCL dahil) hazır olması bekleniyor. AMCL başlangıç konumunu almadan aktif sayılmadığı için 2. adım bundan önce geliyor.
+4. Her hedef için `goToPose()` çağrılıyor; `isTaskComplete()` döngüsünde `getFeedback()` ile kalan mesafe 2 saniyede bir loglanıyor.
+5. `getResult()` ile sonuç kontrol ediliyor: `SUCCEEDED` ise sayaç artıyor, `CANCELED` ya da `FAILED` ise hata loglanıp sonraki hedefe geçiliyor.
+6. Sonda kaç hedefe ulaşıldığı yazdırılıyor.
+
+**Hedefler** (`map` çerçevesinde; x, y metre, yaw radyan):
+
+| # | x | y | yaw | Konum |
+| --- | --- | --- | --- | --- |
+| 1 | 0.55 | -0.55 | 0.0 | Orta sütunlar arasında |
+| 2 | 1.70 | 0.00 | 1.57 | Sağ sütun grubunun arkası |
+| 3 | -0.55 | 1.60 | 3.14 | Üst bölge |
+
+Koordinatları haritadan çıkardım: sütun merkezleri x ve y eksenlerinde yaklaşık -1.1, 0 ve 1.1 m'de. Noktaları sütunların ve inflation alanının dışında, boş bölgelere koydum.
+
+**Yön (quaternion):** Düzlemde dönüşte yalnızca z ve w değişiyor: `z = sin(yaw/2)`, `w = cos(yaw/2)`.
 
 ---
 
